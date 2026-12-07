@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16302f">
+<title>한국어 ↔ Español</title>
+<style>
+  :root{
+    --fondo:#f3f1ec; --papel:#ffffff; --tinta:#17211f; --suave:#5d6966; --linea:#d9d6cd;
+    --marca:#16302f; --marca2:#1f5a53; --ella:#fbe6dc; --ella-t:#7a3419; --rojo:#c2361f; --aviso:#8a5a00;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--fondo:#0f1716;--papel:#1a2423;--tinta:#f1f4f2;--suave:#9fb0ac;--linea:#2c3a38;
+      --marca:#0a100f;--marca2:#2c8478;--ella:#3a261d;--ella-t:#ffc9ae;--rojo:#e2533b;--aviso:#f0bf5a}
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{background:var(--fondo);color:var(--tinta);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;
+    display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  button:focus-visible,textarea:focus-visible{outline:3px solid #e79a6f;outline-offset:2px}
+  [hidden]{display:none!important}
+  header{background:var(--marca);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px}
+  #estado{flex:1;min-width:0;font-size:14px;display:flex;align-items:center;gap:8px}
+  #punto{width:10px;height:10px;border-radius:50%;background:#d9a441;flex:none}
+  #punto.si{background:#5ed19a} #punto.no{background:#ff7a62}
+  header button{min-height:40px;padding:0 12px;border-radius:20px;background:#ffffff22;font-size:14px;white-space:nowrap}
+  header button[aria-pressed=true]{background:#fff;color:#16302f}
+  #charla{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+  #vacio{margin:auto;text-align:center;color:var(--suave);max-width:30ch}
+  .m{max-width:92%;border-radius:16px;padding:10px 14px;background:var(--papel);border:1px solid var(--linea);align-self:flex-end}
+  .m.otra{align-self:flex-start;background:var(--ella);border-color:transparent}
+  .m .g{font-size:24px;line-height:1.35;font-weight:600;overflow-wrap:anywhere}
+  .m.mia .g{font-size:18px;font-weight:500}
+  .m .p{font-size:15px;color:var(--suave);margin-top:6px;overflow-wrap:anywhere}
+  .m.otra .p{color:var(--ella-t)}
+  .m .d{font-size:14px;color:var(--aviso);margin-top:6px;font-weight:600}
+  .m .voz{margin-top:6px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid currentColor;font-size:14px;opacity:.8}
+  #otro{min-height:24px;padding:0 14px;font-size:14px;color:var(--suave)}
+  #falla{margin:0 12px 8px;padding:10px 12px;border-radius:12px;background:var(--rojo);color:#fff;font-size:15px;display:flex;gap:10px;align-items:center}
+  #falla span{flex:1} #falla button{background:#fff;color:#8a1e0c;border-radius:16px;min-height:40px;padding:0 14px;font-weight:600}
+  footer{padding:8px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--linea);background:var(--papel)}
+  .fila{display:flex;gap:10px}
+  .hablar{flex:1;min-height:84px;border-radius:22px;background:var(--marca2);color:#fff;font-size:20px;font-weight:700;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+  .hablar small{font-size:13px;font-weight:500;opacity:.9}
+  .hablar.b{background:#9a4a2a}
+  .hablar.graba{background:var(--rojo)}
+  .hablar:disabled{opacity:.45}
+  #teclado{width:64px;border-radius:22px;border:1px solid var(--linea);font-size:14px}
+  #escribir{display:flex;gap:8px;margin-top:10px}
+  #escribir textarea{flex:1;font:inherit;font-size:18px;color:var(--tinta);background:var(--fondo);border:1px solid var(--linea);border-radius:14px;padding:10px 12px;resize:none;min-height:52px}
+  #escribir button{background:var(--marca2);color:#fff;border-radius:14px;padding:0 16px;font-weight:700}
+  #capa{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+  #caja{background:#fff;color:#17211f;border-radius:20px;padding:20px;max-width:380px;width:100%;text-align:center}
+  #caja p{margin:0 0 12px} #qr{display:flex;justify-content:center;margin:8px 0 14px} #qr svg{width:min(72vw,270px);height:auto}
+  #caja button{display:block;width:100%;min-height:48px;border-radius:14px;margin-top:8px;background:#1f5a53;color:#fff;font-weight:600}
+  #caja button.s{background:#e9e6de;color:#17211f}
+</style>
+</head>
+<body>
+<header>
+  <div id="estado" role="status"><span id="punto"></span><span id="estadoT"></span></div>
+  <button id="bVoz" aria-pressed="false"></button>
+  <button id="bUno" aria-pressed="false"></button>
+  <button id="bQR"></button>
+</header>
+<main id="charla" aria-live="polite"><div id="vacio"></div></main>
+<div id="otro"></div>
+<div id="falla" role="alert" hidden><span id="fallaT"></span><button id="bReintentar"></button></div>
+<footer>
+  <div class="fila">
+    <button class="hablar b" id="hablarB" hidden></button>
+    <button class="hablar" id="hablarA"></button>
+    <button id="teclado"></button>
+  </div>
+  <form id="escribir" hidden><textarea id="texto" rows="1"></textarea><button type="submit" id="bEnviar"></button></form>
+</footer>
+<div id="capa" hidden><div id="caja" role="dialog" aria-modal="true">
+  <p id="qrT"></p><div id="qr"></div>
+  <button id="bCopiar"></button><button class="s" id="bCerrar"></button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
