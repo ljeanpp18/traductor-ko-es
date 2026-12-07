@@ -79,8 +79,10 @@
     d.dataset.id = m.id;
     const g = document.createElement("div"); g.className = "g";
     const p = document.createElement("div"); p.className = "p";
-    g.textContent = mia ? m.original : m.traduccion; g.lang = YO;
-    p.textContent = mia ? m.traduccion : m.original; p.lang = otroIdioma;
+    // Con dos celulares, en grande va mi idioma. Con uno solo, en grande va siempre la traducción.
+    const orig = mia && !unSolo;
+    g.textContent = orig ? m.original : m.traduccion; g.lang = mia && unSolo ? otroIdioma : YO;
+    p.textContent = orig ? m.traduccion : m.original; p.lang = mia && unSolo ? YO : otroIdioma;
     d.append(g, p);
     if (m.dudoso) { const x = document.createElement("div"); x.className = "d"; x.textContent = T.dudoso; d.append(x); }
     if ("speechSynthesis" in window) {
@@ -279,7 +281,7 @@
 
   // ---------- otros botones ----------
   $("bVoz").onclick = () => { vozAuto = !vozAuto; $("bVoz").setAttribute("aria-pressed", vozAuto); if (vozAuto && "speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance("")); };
-  $("bUno").onclick = () => { unSolo = !unSolo; $("bUno").setAttribute("aria-pressed", unSolo); $("hablarB").hidden = !unSolo; };
+  $("bUno").onclick = () => { unSolo = !unSolo; $("bUno").setAttribute("aria-pressed", unSolo); $("hablarB").hidden = !unSolo; document.body.classList.toggle("uno", unSolo); pintaCharla(); };
   $("teclado").onclick = () => { const e = $("escribir"); e.hidden = !e.hidden; if (!e.hidden) $("texto").focus(); };
   $("escribir").onsubmit = (e) => { e.preventDefault(); const t = $("texto").value.trim(); if (!t) return; $("texto").value = ""; traduce({ texto: t }, YO); };
   $("texto").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("escribir").requestSubmit(); } };
