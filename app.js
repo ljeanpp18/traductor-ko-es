@@ -96,6 +96,8 @@
     if (!m || typeof m.id !== "string" || typeof m.original !== "string" || typeof m.traduccion !== "string") return;
     if (mensajes.some((x) => x.id === m.id)) return;
     const limpio = { id: m.id, de: m.de === "ko" ? "ko" : "es", original: m.original, traduccion: m.traduccion, dudoso: !!m.dudoso, hora: +m.hora || Date.now() };
+    // El modelo a veces se come la sílaba «시» en estos dos verbos de cortesía.
+    if (limpio.de === "es") limpio.traduccion = limpio.traduccion.replace(/(^|\s)(드|모)러(?=\s*(가|갈|간|갔|오|올|와|왔))/g, "$1$2시러");
     mensajes.push(limpio);
     mensajes.sort((a, b) => a.hora - b.hora);
     mensajes = mensajes.slice(-80);
@@ -139,13 +141,24 @@
     if (c === "sala") return "e_sala";
     return "e_red";
   }
+  // A veces un envío se pierde antes de llegar al servidor: se repite solo, con el mismo id para no duplicar.
+  async function insiste(cuerpo) {
+    const fijos = ["falta_clave", "gemini_400", "gemini_401", "gemini_403", "gemini_429", "muchas", "sala", "largo", "vacio", "formato"];
+    for (let i = 1; ; i++) {
+      try { return await llama(cuerpo, 22000); }
+      catch (e) {
+        if (i >= 3 || fijos.includes(e.codigo)) throw e;
+        await new Promise((r) => setTimeout(r, 500 * i));
+      }
+    }
+  }
   let pendientes = 0;
   async function traduce(carga, de) {
     const id = YOID + "-" + Date.now();
     pendientes++; aviso("traduce"); pintaOtro();
     try {
       const previos = mensajes.slice(-6).map(({ de, original }) => ({ de, original }));
-      const m = await llama({ id, de, previos, ...carga });
+      const m = await insiste({ id, de, previos, ...carga });
       if (!m.original) falla("e_nada");
       else { agrega(m); emite("mensaje", m); }
     } catch (e) {
@@ -226,6 +239,14 @@
     return { b64: btoa(t), pico, seg: buf.duration };
   }
 
+  function aB64(blob) {
+    return new Promise((ok, mal) => {
+      const l = new FileReader();
+      l.onload = () => ok(String(l.result).split(",").pop()); l.onerror = mal;
+      l.readAsDataURL(blob);
+    });
+  }
+
   async function empieza(de, el, sufijo) {
     if (grab) return;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -235,16 +256,19 @@
     try { f = await mic(); } catch { grab = null; pintaBoton(el, sufijo, false); falla("e_mic"); return; }
     if (g.fin) { grab = null; pintaBoton(el, sufijo, false); return; }
     const tipo = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-    g.rec = new MediaRecorder(f, tipo ? { mimeType: tipo, audioBitsPerSecond: 64000 } : undefined);
+    g.rec = new MediaRecorder(f, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined);
     g.rec.ondataavailable = (e) => { if (e.data.size) g.trozos.push(e.data); };
     g.rec.onstop = async () => {
       clearTimeout(g.tope);
       grab = null; pintaBoton(el, sufijo, false);
       try {
-        const w = await aWav(new Blob(g.trozos, { type: g.rec.mimeType }));
+        const blob = new Blob(g.trozos, { type: g.rec.mimeType });
+        const w = await aWav(blob);
         if (w.seg < 0.5) { aviso("libre"); falla("e_corto"); return; }
         if (w.pico < 0.004) { aviso("libre"); falla("e_nada"); return; }
-        traduce({ audio: w.b64, mime: "audio/wav" }, de);
+        // Comprimido pesa unas 8 veces menos. Si la voz quedó muy baja, va el WAV, que lleva el volumen corregido.
+        const chico = /webm/.test(g.rec.mimeType) && w.pico >= 0.08;
+        traduce(chico ? { audio: await aB64(blob), mime: "audio/webm" } : { audio: w.b64, mime: "audio/wav" }, de);
       } catch { aviso("libre"); falla("e_corto"); }
     };
     g.rec.start();
