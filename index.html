@@ -30,6 +30,7 @@
   header button{min-height:40px;padding:0 12px;border-radius:20px;background:#ffffff22;font-size:14px;white-space:nowrap}
   header button[aria-pressed=true]{background:#fff;color:#16302f}
   #charla{flex:1;overflow-y:auto;padding:14px 12px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+  #bBorrar{align-self:center;flex:none;min-height:40px;padding:0 16px;border-radius:20px;background:none;border:1px solid var(--linea);color:var(--suave);font-size:14px}
   #vacio{margin:auto;text-align:center;color:var(--suave);max-width:30ch}
   .m{max-width:92%;border-radius:16px;padding:10px 14px;background:var(--papel);border:1px solid var(--linea);align-self:flex-end}
   .m.otra{align-self:flex-start;background:var(--ella);border-color:transparent}
@@ -68,7 +69,7 @@
   <button id="bUno" aria-pressed="false"></button>
   <button id="bQR"></button>
 </header>
-<main id="charla" aria-live="polite"><div id="vacio"></div></main>
+<main id="charla" aria-live="polite"><button id="bBorrar" hidden>Borrar conversación</button><div id="vacio"></div></main>
 <div id="otro"></div>
 <div id="falla" role="alert" hidden><span id="fallaT"></span><button id="bReintentar"></button></div>
 <footer>
@@ -85,6 +86,6 @@
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

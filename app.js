@@ -43,6 +43,9 @@
   let vozAuto = false, unSolo = false, canal = null, pares = 0, estadoRed = "conecta";
   let mensajes = [];
   try { mensajes = JSON.parse(lee("trad_charla_" + SALA) || "[]").slice(-80); } catch {}
+  // Todo mensaje con hora igual o anterior a esta marca está borrado, aunque el otro celular lo vuelva a mandar.
+  let borrado = +lee("trad_borrado_" + SALA) || 0;
+  mensajes = mensajes.filter((m) => m.hora > borrado);
 
   // ---------- textos ----------
   $("bVoz").textContent = T.voz; $("bUno").textContent = T.uno; $("bQR").textContent = T.qr;
@@ -98,6 +101,7 @@
     const limpio = { id: m.id, de: m.de === "ko" ? "ko" : "es", original: m.original, traduccion: m.traduccion, dudoso: !!m.dudoso, hora: +m.hora || Date.now() };
     // El modelo a veces se come la sílaba «시» en estos dos verbos de cortesía.
     if (limpio.de === "es") limpio.traduccion = limpio.traduccion.replace(/(^|\s)(드|모)러(?=\s*(가|갈|간|갔|오|올|와|왔))/g, "$1$2시러");
+    if (limpio.hora <= borrado) return;
     mensajes.push(limpio);
     mensajes.sort((a, b) => a.hora - b.hora);
     mensajes = mensajes.slice(-80);
@@ -106,8 +110,23 @@
     if (nuevo && vozAuto && (limpio.de !== YO || unSolo)) decir(limpio.traduccion, limpio.de === "es" ? "ko" : "es");
     if (nuevo && limpio.de !== YO && navigator.vibrate) navigator.vibrate(40);
   }
+  function borra(hasta) {
+    if (!(hasta > borrado) || hasta > Date.now() + 864e5) return;
+    borrado = hasta; guarda("trad_borrado_" + SALA, String(borrado));
+    mensajes = mensajes.filter((m) => m.hora > borrado);
+    guarda("trad_charla_" + SALA, JSON.stringify(mensajes));
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    pintaCharla();
+  }
+  $("bBorrar").onclick = () => {
+    if (!mensajes.length || !confirm("¿Borrar toda la conversación en los dos celulares? No se puede recuperar.")) return;
+    // Se usa la hora del último mensaje (la pone el servidor), no la del celular, que puede estar adelantada.
+    borra(Math.max(...mensajes.map((m) => m.hora)));
+    emite("borra", { hasta: borrado });
+  };
   function pintaCharla() {
     const c = $("charla");
+    $("bBorrar").hidden = YO !== "es" || !mensajes.length;
     $("vacio").hidden = mensajes.length > 0;
     c.querySelectorAll(".m").forEach((e) => e.remove());
     c.append(...mensajes.map(burbuja));
@@ -191,13 +210,14 @@
         otroHace = payload.hace; pintaOtro(); clearTimeout(otroT);
         otroT = setTimeout(() => { otroHace = "libre"; pintaOtro(); }, 70000);
       })
-      .on("broadcast", { event: "pide" }, () => emite("historial", { lista: mensajes.slice(-30) }))
-      .on("broadcast", { event: "historial" }, ({ payload }) => { (payload?.lista || []).forEach((m) => agrega(m, false)); })
+      .on("broadcast", { event: "borra" }, ({ payload }) => borra(payload?.hasta))
+      .on("broadcast", { event: "pide" }, ({ payload }) => { borra(payload?.borrado); emite("historial", { lista: mensajes.slice(-30), borrado }); })
+      .on("broadcast", { event: "historial" }, ({ payload }) => { borra(payload?.borrado); (payload?.lista || []).forEach((m) => agrega(m, false)); })
       .on("presence", { event: "sync" }, () => {
         pares = Object.keys(canal.presenceState()).filter((k) => k !== YOID).length; pintaEstado();
       })
       .subscribe((s) => {
-        if (s === "SUBSCRIBED") { estadoRed = "ok"; canal.track({ idioma: YO }); emite("pide", {}); }
+        if (s === "SUBSCRIBED") { estadoRed = "ok"; canal.track({ idioma: YO }); emite("pide", { borrado }); }
         else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") estadoRed = "caido";
         pintaEstado();
       });
@@ -322,7 +342,7 @@
   async function despierta() { try { luz = await navigator.wakeLock?.request("screen"); } catch {} }
   document.addEventListener("pointerdown", () => { if (!luz || luz.released) despierta(); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { despierta(); setTimeout(() => emite("pide", {}), 1500); }
+    if (document.visibilityState === "visible") { despierta(); setTimeout(() => emite("pide", { borrado }), 1500); }
     else { termina(); setTimeout(sueltaMic, 1500); }
   });
 
